@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TG Studio — Bulk Poster</title>
+  <meta name="theme-color" content="#0f0d0a" />
+  <style>
+    :root {
+      --bg: #0e0c09;
+      --surface: #181510;
+      --surface2: #221e17;
+      --border: #332c20;
+      --accent: #f5b342;
+      --accent-dim: #7c5c23;
+      --text: #f3eee4;
+      --muted: #9e9583;
+      --danger: #e05252;
+      --ok: #38b87c;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      padding-bottom: 92px;
+      line-height: 1.45;
+    }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(14, 12, 9, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--accent); color: #111;
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; }
+    .brand p { font-size: 10px; color: var(--muted); letter-spacing: 1.4px; text-transform: uppercase; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 5px 10px;
+      border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--accent);
+      display: flex; align-items: center; gap: 5px;
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .pill.off .dot { background: var(--muted); }
+
+    /* Container & Views */
+    main { max-width: 640px; margin: 0 auto; padding: 16px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .badge {
+      background: var(--surface2); color: var(--accent);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 2px 8px; font-size: 10px; font-family: var(--mono);
+    }
+
+    input, textarea, select {
+      width: 100%;
+      background: #0b0907;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 110px; white-space: pre; overflow-x: auto; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+    /* Buttons */
+    .btn {
+      width: 100%; border: none; border-radius: 12px;
+      padding: 13px 16px; font-weight: 700; font-size: 14px;
+      cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #14110b; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(224, 82, 82, 0.15); color: var(--danger); border: 1px solid rgba(224, 82, 82, 0.35); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; margin-top: 12px; }
+    .row .btn-clear { flex: 0 0 90px; }
+    .row .btn-queue { flex: 1; }
+
+    /* Preview Cards */
+    .preview-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .p-card {
+      background: #120f0b; border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px;
+      display: flex; gap: 10px; align-items: center;
+    }
+    .p-thumb {
+      width: 68px; height: 52px; border-radius: 8px;
+      object-fit: cover; background: var(--surface2); flex-shrink: 0;
+    }
+    .p-info { flex: 1; min-width: 0; }
+    .p-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-link { font-size: 11px; color: var(--accent); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .p-del {
+      background: transparent; border: none; color: var(--danger);
+      font-size: 18px; padding: 6px 8px; cursor: pointer;
+    }
+
+    /* Queue Items */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; text-align: center;
+    }
+    .stat b { display: block; font-size: 20px; color: var(--accent); }
+    .stat span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .q-status { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; }
+    .q-status.pending { background: rgba(245, 179, 66, 0.15); color: var(--accent); }
+    .q-status.sent { background: rgba(56, 184, 124, 0.15); color: var(--ok); }
+    .q-status.failed { background: rgba(224, 82, 82, 0.15); color: var(--danger); }
+
+    /* Bottom Nav */
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(18, 15, 11, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      height: 70px; display: flex; align-items: center; justify-content: space-around;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.8px; cursor: pointer;
+      width: 80px;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn svg { width: 22px; height: 22px; }
+    .fab {
+      width: 54px; height: 54px; border-radius: 18px;
+      background: var(--accent); color: #14110b;
+      border: none; display: grid; place-items: center;
+      font-size: 28px; font-weight: 700; cursor: pointer;
+      transform: translateY(-10px);
+      box-shadow: 0 6px 20px rgba(245, 179, 66, 0.35);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #2b2419; color: var(--text); border: 1px solid var(--accent-dim);
+      padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 100;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+    .check-row input { width: auto; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo">➤</div>
+      <div>
+        <h1>TG Studio</h1>
+        <p>Bulk Poster</p>
+      </div>
+    </div>
+    <div id="connPill" class="pill off"><span class="dot"></span><span id="connText">SETUP</span></div>
+  </header>
+
+  <main>
+    <!-- ADD / BULK VIEW -->
+    <section id="view-add" class="view active">
+      <div class="card">
+        <div class="label">
+          <span>1. Video Titles (हर लाइन में 1 टाइटल)</span>
+          <span class="badge" id="cnt-title">0</span>
+        </div>
+        <textarea id="bulk-titles" placeholder="Horny newly wed wife porn shoot&#10;Desi bhabhi secret cam video&#10;College girl hot viral clip"></textarea>
+
+        <div class="label" style="margin-top:14px;">
+          <span>2. Image Links (हर लाइन में 1 इमेज URL)</span>
+          <span class="badge" id="cnt-img">0</span>
+        </div>
+        <textarea id="bulk-images" placeholder="https://i.ibb.co/xxx/thumb1.jpg&#10;https://i.ibb.co/yyy/thumb2.jpg&#10;https://i.ibb.co/zzz/thumb3.jpg"></textarea>
+
+        <div class="label" style="margin-top:14px;">
+          <span>3. Video Links (हर लाइन में 1 वीडियो URL)</span>
+          <span class="badge" id="cnt-vid">0</span>
+        </div>
+        <textarea id="bulk-videos" placeholder="https://cdn6.twimgx.me/j3zq5p.mp4&#10;https://play.eunwo.xyz/v9hf9x.mp4&#10;https://play.eunwo.xyz/aapuoh.mp4"></textarea>
+
+        <p class="hint">तीनों बॉक्स में बराबर लाइनें (\n) पेस्ट करें। पहली लाइन के टाइटल के साथ पहली इमेज और पहला वीडियो लिंक अपने आप जुड़ जाएगा।</p>
+
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="turnIntoCards()">Turn into cards</button>
+
+        <div class="row">
+          <button class="btn btn-secondary btn-clear" onclick="clearBulk()">Clear</button>
+          <button class="btn btn-primary btn-queue" id="btn-queue" onclick="pushToGitHub()" disabled>
+            ➤ Queue 0 posts
+          </button>
+        </div>
+      </div>
+
+      <div id="preview-wrap" class="preview-list"></div>
+    </section>
+
+    <!-- QUEUE VIEW -->
+    <section id="view-queue" class="view">
+      <div class="stats">
+        <div class="stat"><b id="st-total">0</b><span>Total</span></div>
+        <div class="stat"><b id="st-pending">0</b><span>Pending</span></div>
+        <div class="stat"><b id="st-sent">0</b><span>Sent</span></div>
+      </div>
+      <div class="row" style="margin-bottom:14px; margin-top:0;">
+        <button class="btn btn-secondary" onclick="loadQueueFromGitHub()">↻ Refresh Queue</button>
+        <button class="btn btn-danger" style="flex:0 0 110px;" onclick="triggerWorkflow()">▶ Run Now</button>
+      </div>
+      <div id="queue-list" class="preview-list"></div>
+    </section>
+
+    <!-- ENGINE / SETTINGS VIEW -->
+    <section id="view-engine" class="view">
+      <div class="card">
+        <div class="label"><span>GitHub Repository Connection</span></div>
+        <label class="hint">Username / Repo (जैसे: kumarraaj7982-code/tg-hourly-poster-bot)</label>
+        <input id="cfg-repo" type="text" placeholder="kumarraaj7982-code/tg-hourly-poster-bot" style="margin:6px 0 12px;" />
+
+        <label class="hint">Branch</label>
+        <input id="cfg-branch" type="text" value="main" style="margin:6px 0 12px;" />
+
+        <label class="hint">GitHub Fine-grained Token (Contents + Actions: Read & Write)</label>
+        <input id="cfg-token" type="password" placeholder="github_pat_..." style="margin:6px 0 12px;" />
+
+        <button class="btn btn-primary" onclick="saveConfig()">Save & Connect</button>
+        <p class="footer-note">आपका टोकन केवल आपके मोबाइल ब्राउज़र (localStorage) में सुरक्षित रहता है।</p>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="nav-btn" id="nav-queue" onclick="switchView('queue')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
+      QUEUE
+    </button>
+    <button class="fab" onclick="switchView('add')">+</button>
+    <button class="nav-btn" id="nav-engine" onclick="switchView('engine')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      ENGINE
+    </button>
+  </nav>
+
+  <div id="toast"></div>
+
+  <script>
+    const LS_KEY = 'tg_studio_cfg_v2';
+    let stagedCards = [];
+
+    const $ = (id) => document.getElementById(id);
+    const toast = (msg) => {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2600);
+    };
+
+    const getLines = (id) => $(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+    function updateCounters() {
+      $('cnt-title').textContent = getLines('bulk-titles').length;
+      $('cnt-img').textContent = getLines('bulk-images').length;
+      $('cnt-vid').textContent = getLines('bulk-videos').length;
+    }
+    ['bulk-titles', 'bulk-images', 'bulk-videos'].forEach(id => $(id).addEventListener('input', updateCounters));
+
+    function loadConfig() {
+      const cfg = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      $('cfg-repo').value = cfg.repo || 'kumarraaj7982-code/tg-hourly-poster-bot';
+      $('cfg-branch').value = cfg.branch || 'main';
+      $('cfg-token').value = cfg.token || '';
+      const ok = !!(cfg.repo && cfg.token);
+      $('connPill').classList.toggle('off', !ok);
+      $('connText').textContent = ok ? 'ON AIR' : 'SETUP';
+      return cfg;
+    }
+
+    function saveConfig() {
+      const cfg = {
+        repo: $('cfg-repo').value.trim(),
+        branch: $('cfg-branch').value.trim() || 'main',
+        token: $('cfg-token').value.trim(),
+      };
+      if (!cfg.repo || !cfg.token) return toast('Repo और Token दोनों डालें');
+      localStorage.setItem(LS_KEY, JSON.stringify(cfg));
+      loadConfig();
+      toast('Saved & Connected!');
+    }
+
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      $(`view-${name}`).classList.add('active');
+      if (name !== 'add') $(`nav-${name}`).classList.add('active');
+      if (name === 'queue') loadQueueFromGitHub();
+    }
+
+    function turnIntoCards() {
+      const titles = getLines('bulk-titles');
+      const images = getLines('bulk-images');
+      const videos = getLines('bulk-videos');
+      const max = Math.max(titles.length, images.length, videos.length);
+
+      if (max === 0) return toast('पहले कम से कम 1 लाइन पेस्ट करें');
+
+      stagedCards = [];
+      for (let i = 0; i < max; i++) {
+        const video = videos[i] || '';
+        stagedCards.push({
+          id: `p_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 5)}`,
+          title: titles[i] || '',
+          image: images[i] || '',
+          video: video,
+          link: video,
+          caption: '',
+          status: 'pending',
+          createdAt: new Date().toISOString()
+        });
+      }
+      renderStaged();
+      toast(`${stagedCards.length} cards ready!`);
+    }
+
+    function renderStaged() {
+      const wrap = $('preview-wrap');
+      const btn = $('btn-queue');
+      btn.textContent = `➤ Queue ${stagedCards.length} post${stagedCards.length === 1 ? '' : 's'}`;
+      btn.disabled = stagedCards.length === 0;
+
+      wrap.innerHTML = stagedCards.map((c, idx) => `
+        <div class="p-card">
+          <img class="p-thumb" src="${c.image || ''}" onerror="this.style.visibility='hidden'" />
+          <div class="p-info">
+            <div class="p-title">${escapeHtml(c.title || '(No Title)')}</div>
+            <div class="p-link">${escapeHtml(c.video || '(No Video Link)')}</div>
+          </div>
+          <button class="p-del" onclick="removeStaged(${idx})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeStaged(idx) {
+      stagedCards.splice(idx, 1);
+      renderStaged();
+    }
+
+    function clearBulk() {
+      $('bulk-titles').value = '';
+      $('bulk-images').value = '';
+      $('bulk-videos').value = '';
+      stagedCards = [];
+      updateCounters();
+      renderStaged();
+    }
+
+    function escapeHtml(s = '') {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function ghFetch(path, opts = {}) {
+      const cfg = loadConfig();
+      if (!cfg.repo || !cfg.token) {
+        switchView('engine');
+        throw new Error('पहले ENGINE में GitHub Token सेव करें');
+      }
+      const res = await fetch(`https://api.github.com/repos/${cfg.repo}${path}`, {
+        ...opts,
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'Authorization': `Bearer ${cfg.token}`,
+          ...(opts.headers || {})
+        }
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub Error ${res.status}`);
+      }
+      return res;
+    }
+
+    async function pushToGitHub() {
+      if (stagedCards.length === 0) return;
+      const btn = $('btn-queue');
+      btn.disabled = true;
+      btn.textContent = 'Saving to GitHub...';
+
+      try {
+        const cfg = loadConfig();
+        let sha = null;
+        let data = { version: 1, posts: [] };
+
+        try {
+          const r = await ghFetch(`/contents/queue.json?ref=${cfg.branch}`);
+          const file = await r.json();
+          sha = file.sha;
+          const decoded = decodeURIComponent(escape(atob(file.content.replace(/\n/g, ''))));
+          const parsed = JSON.parse(decoded);
+          data = Array.isArray(parsed) ? { version: 1, posts: parsed } : parsed;
+        } catch (e) {
+          if (!/404/.test(e.message)) throw e;
+        }
+
+        if (!Array.isArray(data.posts)) data.posts = [];
+        data.posts.push(...stagedCards);
+        data.updatedAt = new Date().toISOString();
+
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2) + '\n')));
+        await ghFetch('/contents/queue.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: `queue: add ${stagedCards.length} post(s) via TG Studio`,
+            content: encoded,
+            branch: cfg.branch,
+            ...(sha ? { sha } : {})
+          })
+        });
+
+        toast(`Queued ${stagedCards.length} posts!`);
+        clearBulk();
+      } catch (e) {
+        toast('Error: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = `➤ Queue ${stagedCards.length} posts`;
+      }
+    }
+
+    async function loadQueueFromGitHub() {
+      const list = $('queue-list');
+      list.innerHTML = '<p class="hint" style="text-align:center;">Loading queue.json...</p>';
+      try {
+        const cfg = loadConfig();
+        const r = await ghFetch(`/contents/queue.json?ref=${cfg.branch}`);
+        const file = await r.json();
+        const decoded = decodeURIComponent(escape(atob(file.content.replace(/\n/g, ''))));
+        const parsed = JSON.parse(decoded);
+        const posts = Array.isArray(parsed) ? parsed : (parsed.posts || []);
+
+        const pending = posts.filter(p => (p.status || 'pending') === 'pending').length;
+        const sent = posts.filter(p => p.status === 'sent').length;
+        $('st-total').textContent = posts.length;
+        $('st-pending').textContent = pending;
+        $('st-sent').textContent = sent;
+
+        if (!posts.length) {
+          list.innerHTML = '<p class="hint" style="text-align:center;">Queue खाली है।</p>';
+          return;
+        }
+
+        list.innerHTML = [...posts].reverse().slice(0, 60).map(p => {
+          const st = p.status || 'pending';
+          return `
+            <div class="p-card">
+              <img class="p-thumb" src="${p.image || ''}" onerror="this.style.visibility='hidden'" />
+              <div class="p-info">
+                <div class="p-title">${escapeHtml(p.title || '(No Title)')}</div>
+                <div class="p-link">${escapeHtml(p.video || p.link || '')}</div>
+              </div>
+              <span class="q-status ${st}">${st}</span>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        list.innerHTML = `<p class="hint" style="color:var(--danger);text-align:center;">${escapeHtml(e.message)}</p>`;
+      }
+    }
+
+    async function triggerWorkflow() {
+      try {
+        const cfg = loadConfig();
+        await ghFetch('/actions/workflows/post.yml/dispatches', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ref: cfg.branch })
+        });
+        toast('Workflow triggered! Posting started.');
+      } catch (e) {
+        toast('Error: ' + e.message);
+      }
+    }
+
+    loadConfig();
+    updateCounters();
+  </script>
+</body>
+</html>
