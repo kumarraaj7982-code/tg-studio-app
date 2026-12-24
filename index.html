@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TG Studio — Bulk Poster</title>
   <meta name="theme-color" content="#0f0d0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TG Studio" />
   <style>
     :root {
       --bg: #0e0c09;
@@ -34,11 +37,12 @@
     /* Header */
     header {
       position: sticky; top: 0; z-index: 20;
-      background: rgba(14, 12, 9, 0.92);
+      background: rgba(14, 12, 9, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 12px 14px;
       display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .logo {
@@ -48,14 +52,26 @@
     }
     .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; }
     .brand p { font-size: 10px; color: var(--muted); letter-spacing: 1.4px; text-transform: uppercase; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+
     .pill {
-      font-size: 11px; font-weight: 700; padding: 5px 10px;
+      font-size: 10px; font-weight: 700; padding: 5px 9px;
       border-radius: 999px; border: 1px solid var(--border);
       background: var(--surface); color: var(--accent);
       display: flex; align-items: center; gap: 5px;
+      white-space: nowrap;
     }
     .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
     .pill.off .dot { background: var(--muted); }
+
+    .install-btn {
+      font-size: 11px; font-weight: 700; padding: 5px 10px;
+      border-radius: 999px; border: 1px solid var(--accent-dim);
+      background: var(--surface2); color: var(--text);
+      display: inline-flex; align-items: center; gap: 4px;
+      cursor: pointer; white-space: nowrap;
+    }
+    .install-btn:active { transform: scale(0.96); }
 
     /* Container & Views */
     main { max-width: 640px; margin: 0 auto; padding: 16px; }
@@ -181,9 +197,21 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* Install Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center;
+      z-index: 120; padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; max-width: 360px; width: 100%;
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 10px; color: var(--accent); }
+    .modal ol { padding-left: 18px; font-size: 13px; color: var(--text); margin-bottom: 14px; }
+    .modal li { margin-bottom: 6px; }
     .footer-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
-    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
-    .check-row input { width: auto; }
   </style>
 </head>
 <body>
@@ -196,7 +224,10 @@
         <p>Bulk Poster</p>
       </div>
     </div>
-    <div id="connPill" class="pill off"><span class="dot"></span><span id="connText">SETUP</span></div>
+    <div class="header-actions">
+      <div id="connPill" class="pill off"><span class="dot"></span><span id="connText">SETUP</span></div>
+      <button id="installBtn" class="install-btn" onclick="triggerInstall()">⬇ Install</button>
+    </div>
   </header>
 
   <main>
@@ -281,9 +312,66 @@
     </button>
   </nav>
 
+  <!-- Install Fallback Modal -->
+  <div id="installModal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal">
+      <h3>TG Studio ऐप इंस्टॉल करें</h3>
+      <ol>
+        <li>इस पेज को <b>Google Chrome</b> में एक HTTPS लाइव लिंक पर खोलें (जैसे GitHub Pages)।</li>
+        <li>ऊपर दाईं तरफ <b>3 डॉट (⋮)</b> पर टैप करें।</li>
+        <li><b>"Add to Home screen"</b> या <b>"Install app"</b> चुनें।</li>
+      </ol>
+      <button class="btn btn-primary" onclick="$('installModal').classList.remove('open')">समझ गया</button>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
+    // ---------- PWA Setup (Inline Manifest + Service Worker) ----------
+    (function setupPWA() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#f5b342"/><path d="M40 96l112-44-28 96-32-28-24 20 6-34 52-38-64 26z" fill="#14110b"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      const manifest = {
+        name: 'TG Studio — Bulk Poster',
+        short_name: 'TG Studio',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0e0c09',
+        theme_color: '#f5b342',
+        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }]
+      };
+      const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(mBlob);
+      document.head.appendChild(link);
+
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        const swCode = `self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));`;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    })();
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const res = await deferredPrompt.userChoice;
+        if (res.outcome === 'accepted') toast('App installing...');
+        deferredPrompt = null;
+      } else {
+        $('installModal').classList.add('open');
+      }
+    }
+
+    // ---------- App Logic ----------
     const LS_KEY = 'tg_studio_cfg_v2';
     let stagedCards = [];
 
